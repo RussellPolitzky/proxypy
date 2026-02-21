@@ -1,0 +1,60 @@
+* Inspect the proxyr sub-project to comprehend the problem that it's solving.
+* I want you yo build a python package to do the same but in python.
+* All the same principles, such as comprehensive unit testing should be
+  followed in the python version.
+* Be sure to use a uv virtual environment to build the package.  
+* Ensure that code is well documented and follows python best practices.
+* Ensure that the documentation includes examples of how to use the package correctly.
+* Consider the code below which suggests a template to achieve the same
+  end in python.
+
+    import os
+    from contextlib import contextmanager
+
+    @contextmanager
+    def proxy_context(http_url, https_url):
+        # Save original settings
+        old_http = os.environ.get('HTTP_PROXY')
+        old_https = os.environ.get('HTTPS_PROXY')
+        
+        # Set new proxy
+        os.environ['HTTP_PROXY'] = http_url
+        os.environ['HTTPS_PROXY'] = https_url
+        
+        try:
+            yield
+        finally:
+            # Restore or remove
+            if old_http: os.environ['HTTP_PROXY'] = old_http
+            else: os.environ.pop('HTTP_PROXY', None)
+            
+            if old_https: os.environ['HTTPS_PROXY'] = old_https
+            else: os.environ.pop('HTTPS_PROXY', None)
+
+    # Usage
+    with proxy_context('http://proxy.example.com:8080', 'https://proxy.example.com:8080'):
+        # Any library reading from os.environ will see the proxy here
+        import urllib.request
+        print(urllib.request.urlopen('https://httpbin.org/ip').read())
+
+    # Proxy is now gone from os.environ
+
+* Instead of requiring that the user enter proxy details, those must be stored
+in the credentials manager using the keyring package.  This is because they will
+contain proxy credentials which must be protected.
+
+* The package must allow the user to capture proxy details including credentials.
+Note that these must be URL encoded before they're used to set the proxy environment
+variables.
+
+* If the user calls proxy_context() and the proxy details are not found in the
+  credentials manager, the package should prompt the user to enter the proxy
+  details and store them in the credentials manager.  This should be done in a
+  secure manner, for example, by using the keyring package.
+
+* The package should be able to handle the case where the user enters invalid
+  proxy details.  In this case, the package should prompt the user to enter the
+  proxy details again.
+
+* Please ensure that all unit tests test both the HTTP as well as the HTTPS
+  proxy settings.
